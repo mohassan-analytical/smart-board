@@ -41,8 +41,14 @@ S.DEF2=["1/2 | 0.5","1/4 | 0.25","3/4 | 0.75","1/10 | 0.1","1/5 | 0.2","3/10 | 0
 
 /* ---- local cache ---- */
 function jget(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
-S.classes=jget('sb_classes',[]);S.cur=localStorage.getItem('sb_cur')||'';
-function persist(){try{localStorage.setItem('sb_classes',JSON.stringify(S.classes));localStorage.setItem('sb_cur',S.cur||'')}catch(e){}}
+/* cache is keyed to the signed-in teacher; guest data has its own keys and is never mixed in */
+function ck(uid){return uid?['sb_classes_u_'+uid,'sb_cur_u_'+uid]:['sb_classes','sb_cur']}
+function loadCache(uid){var k=ck(uid);S.classes=jget(k[0],[]);S.cur=localStorage.getItem(k[1])||'';if(!S.classes.some(function(c){return c.id===S.cur}))S.cur=S.classes[0]?S.classes[0].id:''}
+function guestClasses(){return jget('sb_classes',[])}
+var hasSess=false;try{hasSess=!!localStorage.getItem('sb-teacher-auth')}catch(e){}
+S.classes=[];S.cur='';
+if(!hasSess)loadCache(null); /* a stored session means the owner is not known yet: show nothing until it resolves */
+function persist(){try{var k=ck(S.user&&S.user.id);localStorage.setItem(k[0],JSON.stringify(S.classes));localStorage.setItem(k[1],S.cur||'')}catch(e){}}
 S.onchange=function(f){S.ls.push(f)};
 function emit(){S.ls.forEach(function(f){try{f()}catch(e){}});render()}
 S.cls=function(){for(var i=0;i<S.classes.length;i++)if(S.classes[i].id===S.cur)return S.classes[i];return null};
@@ -54,8 +60,13 @@ S.need=function(){var c=S.cls();var v=c?c.need:parseInt(localStorage.getItem('sb
 
 function row(c){return{id:c.id,name:c.name,students:c.students||'',dragon_q:c.dragon_q||'',flower_q:c.flower_q||'',need:c.need||null}}
 function push(c){
-  if(!S.user||!sb)return Promise.resolve();
-  return sb.from('classes').upsert(row(c)).then(function(r){if(r.error)msg('تعذر الحفظ في الحساب: '+r.error.message);return r})
+  if(!S.user||!sb)return Promise.resolve({error:null,local:true});
+  var uid=S.user.id;
+  return Promise.resolve(sb.from('classes').upsert(row(c))).then(function(r){
+    r=r||{error:{message:'no response'}};
+    if(r.error)msg('تعذر الحفظ في الحساب: '+(r.error.message||''),true);
+    return r;
+  },function(e){var r={error:{message:(e&&e.message)||'network error'}};msg('تعذر الحفظ في الحساب: '+r.error.message,true);return r});
 }
 S.addClass=function(name){
   var c={id:(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(ch){var r=Math.random()*16|0;return(ch==='x'?r:(r&3|8)).toString(16)})),name:name||'فصل جديد',students:'',dragon_q:'',flower_q:'',need:null};
@@ -68,31 +79,51 @@ S.delClass=function(id){
   S.classes=S.classes.filter(function(c){return c.id!==id});
   if(S.cur===id)S.cur=S.classes[0]?S.classes[0].id:'';
   persist();emit();
-  if(S.user&&sb)return sb.from('classes').delete().eq('id',id);
+  if(S.user&&sb)return Promise.resolve(sb.from('classes').delete().eq('id',id)).then(function(r){if(r&&r.error)msg('تعذر الحذف من الحساب: '+r.error.message,true);return r},function(e){msg('تعذر الحذف من الحساب',true)});
 };
 S.refresh=function(){
   if(!S.user||!sb)return Promise.resolve();
+  var uid=S.user.id;
   return sb.from('classes').select('*').order('created_at').then(function(r){
-    if(r.error){msg('تعذر تحميل الفصول: '+r.error.message);return}
-    if(!r.data.length&&S.classes.length){S.classes.forEach(push)}
-    else S.classes=r.data;
+    if(r.error){msg('تعذر تحميل الفصول: '+r.error.message,true);return}
+    if(!S.user||S.user.id!==uid)return;
+    S.classes=r.data; /* the account is the source of truth; never auto-upload local data */
     if(!S.cls())S.cur=S.classes[0]?S.classes[0].id:'';
     persist();emit();
+    if(!S.classes.length)offerImport(uid);
   });
 };
+/* explicit, user-confirmed import of this device's guest classes into an empty account */
+function offerImport(uid){
+  var g=guestClasses();
+  if(!g.length||!S.user||S.user.id!==uid)return;
+  setTimeout(function(){
+    if(!S.user||S.user.id!==uid||S.classes.length)return;
+    var d=dlg('<h2>استيراد الفصول</h2><p class="note">حسابك ('+esc(S.user.email||'')+') لا يحتوي على فصول، ويوجد على هذا الجهاز '+g.length+' فصل محفوظ كزائر. هل تريد نسخها إلى حسابك؟ لن يتم رفع أي شيء دون موافقتك.</p><div class="r"><button class="b" id="iy">نعم، انسخها إلى حسابي</button><button class="b g" id="in">لا، ابدأ بحساب فارغ</button></div><div class="m" id="ims"></div>');
+    d.querySelector('#in').onclick=function(){d.close()};
+    d.querySelector('#iy').onclick=function(){
+      d.querySelector('#ims').textContent='جارٍ النسخ...';
+      Promise.all(g.map(push)).then(function(rs){
+        var bad=rs.filter(function(r){return r&&r.error});
+        if(bad.length){d.querySelector('#ims').textContent='تعذر نسخ بعض الفصول: '+bad[0].error.message;return}
+        d.close();S.refresh();
+      });
+    };
+  },0);
+}
 /* ---- auth ---- */
 S.login=function(e,p){return sb.auth.signInWithPassword({email:e,password:p})};
 S.signup=function(e,p){return sb.auth.signUp({email:e,password:p})};
 S.logout=function(){
   return sb.auth.signOut().then(function(){
-    S.user=null;S.classes=[];S.cur='';
-    try{localStorage.removeItem('sb_classes');localStorage.removeItem('sb_cur')}catch(e){}
-    emit();
+    var uid=S.user&&S.user.id;S.user=null;
+    try{if(uid){var k=ck(uid);localStorage.removeItem(k[0]);localStorage.removeItem(k[1])}}catch(e){}
+    loadCache(null);emit();
   });
 };
 if(sb){
-  sb.auth.getSession().then(function(r){S.user=r.data&&r.data.session?r.data.session.user:null;if(S.user)S.refresh();else emit()});
-  sb.auth.onAuthStateChange(function(ev,sess){var u=sess?sess.user:null;var was=S.user&&S.user.id;S.user=u;if(u&&u.id!==was)S.refresh();else if(!u&&ev==='SIGNED_OUT')emit()});
+  sb.auth.getSession().then(function(r){S.user=r.data&&r.data.session?r.data.session.user:null;if(S.user){loadCache(S.user.id);emit();S.refresh()}else{loadCache(null);emit()}});
+  sb.auth.onAuthStateChange(function(ev,sess){var u=sess?sess.user:null;var was=S.user&&S.user.id;S.user=u;if(u&&u.id!==was){loadCache(u.id);emit();S.refresh()}else if(!u&&ev==='SIGNED_OUT'){if(was){try{var k=ck(was);localStorage.removeItem(k[0]);localStorage.removeItem(k[1])}catch(e){}loadCache(null)}emit()}});
 }
 /* ---- cloud boards ---- */
 S.boards=function(){return sb.from('boards').select('id,name,class_id,updated_at').order('updated_at',{ascending:false}).then(function(r){return r.data||[]})};
@@ -102,7 +133,7 @@ S.delBoard=function(id){return sb.from('boards').delete().eq('id',id)};
 
 /* ---- UI ---- */
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function msg(t){var d=document.getElementById('sbmsg');if(d)d.textContent=t;else try{console.log(t)}catch(e){}}
+function msg(t,err){var d=document.getElementById('sbmsg');if(d){d.textContent=t;d.style.color=err?'#b91c1c':''}else try{console.log(t)}catch(e){}}
 S.toast=msg;
 var css=document.createElement('style');
 css.textContent='.sbp{padding:6px 12px;border-radius:10px;background:rgba(255,255,255,.2);color:#fff;border:0;font:inherit;font-size:14px;cursor:pointer;max-width:200px}.sbp:hover{background:rgba(255,255,255,.35)}.sbp option{color:#111}'+
@@ -163,7 +194,10 @@ function openClasses(){
   }
   d.querySelector('#csave').onclick=function(){var c=cur();if(!c){return}
     var st=d.querySelector('#cst').value.split('\n').map(function(s){return s.trim()}).filter(Boolean).join('\n');
-    S.update(c,{name:d.querySelector('#cname').value.trim()||c.name,students:st}).then(function(){d.querySelector('#sbmsg').style.color='#15803d';d.querySelector('#sbmsg').textContent='تم الحفظ ('+(st?st.split('\n').length:0)+' طالب)';render();draw()})};
+    var mm=d.querySelector('#sbmsg');mm.style.color='';mm.textContent='جارٍ الحفظ...';
+    S.update(c,{name:d.querySelector('#cname').value.trim()||c.name,students:st}).then(function(r){
+      if(r&&r.error){mm.style.color='#b91c1c';mm.textContent='لم يتم الحفظ في الحساب: '+(r.error.message||'خطأ')+' (نسخة محلية فقط على هذا الجهاز)';render();return}
+      mm.style.color='#15803d';mm.textContent=(r&&r.local?'تم الحفظ على هذا الجهاز':'تم الحفظ في حسابك')+' ('+(st?st.split('\n').length:0)+' طالب)';render();draw()})};
   d.querySelector('#cnew').onclick=function(){S.addClass('فصل '+(S.classes.length+1)).then(function(c){sel=c.id;draw()});sel=S.cur;draw()};
   d.querySelector('#cdel').onclick=function(){var c=cur();if(c&&confirm('حذف الفصل "'+c.name+'" بكل طلابه وأسئلته؟')){S.delClass(c.id);sel=S.cur;draw()}};
   d.querySelector('#ccl').onclick=function(){d.close()};
