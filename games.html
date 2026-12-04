@@ -1,0 +1,158 @@
+
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ألعاب الحصة | التنين والزهور</title>
+<style>
+:root{--ink:#0f172a;--accent:#4f46e5;--accent2:#06b6d4;--ok:#16a34a;--bad:#dc2626}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",system-ui,sans-serif;color:var(--ink);background:linear-gradient(160deg,#1e1b4b,#312e81 45%,#0e7490);}
+button{font:inherit;cursor:pointer;border:0}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;background:rgba(255,255,255,.1);backdrop-filter:blur(8px);color:#fff}
+header h1{margin:0;font-size:20px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab,.btn{padding:10px 16px;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font-weight:700;text-decoration:none;display:inline-block}
+.tab.on{background:#fff;color:var(--accent)}
+.btn.main{background:linear-gradient(135deg,var(--accent),var(--accent2))}
+main{max-width:1000px;margin:0 auto;padding:14px}
+.card{background:#fff;border-radius:22px;padding:16px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.hide{display:none!important}
+.stage{background:linear-gradient(#bae6fd,#e0f2fe 60%,#86efac 60%);border-radius:18px;height:300px;position:relative;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+#dragonWrap{width:300px;height:260px;transform-origin:50% 100%;transition:transform .8s cubic-bezier(.3,1.4,.5,1);margin-bottom:6px}
+#dragonWrap svg{width:100%;height:100%;overflow:visible}
+.spike,.fire{display:none}
+#dragonWrap.fire .fire{display:block;animation:flame .9s ease-out}
+#dragonWrap.fire{animation:shakeX .9s}
+#dragonWrap.monster{filter:hue-rotate(-100deg) saturate(1.8) brightness(.75) drop-shadow(0 0 18px #ef4444);animation:rage .5s infinite}
+#dragonWrap.monster .spike{display:block}
+#dragonWrap.monster .pupil{fill:#dc2626}
+#dragonWrap.happy{animation:hop .6s 3}
+@keyframes flame{0%{opacity:0;transform:scale(.2)}20%{opacity:1}100%{opacity:0;transform:scale(1.3)}}
+.fire{transform-origin:70px 125px}
+@keyframes shakeX{0%,100%{translate:0}20%{translate:-12px}40%{translate:12px}60%{translate:-8px}80%{translate:8px}}
+@keyframes rage{0%,100%{translate:0 0}25%{translate:-5px 3px}75%{translate:5px -3px}}
+@keyframes hop{0%,100%{translate:0 0}50%{translate:0 -30px}}
+.q{font-size:24px;font-weight:800;margin:14px 0;text-align:center}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.opt{padding:16px;border-radius:14px;background:#eef2ff;color:var(--ink);font-size:19px;font-weight:700;border:2px solid #c7d2fe;transition:.15s}
+.opt:active{transform:scale(.97)}
+.opt.right{background:#dcfce7;border-color:var(--ok)}
+.opt.wrong{background:#fee2e2;border-color:var(--bad)}
+.bar{display:flex;justify-content:space-between;font-weight:700;margin-bottom:8px;gap:8px;flex-wrap:wrap}
+.msg{text-align:center;font-size:22px;font-weight:800;margin:10px 0;min-height:30px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px}
+.col{display:grid;gap:12px;align-content:start}
+.col h3{margin:0;text-align:center;color:var(--accent)}
+.fl{border:3px solid transparent;border-radius:18px;background:#fdf4ff;padding:6px;text-align:center;color:var(--ink);transition:.15s;display:block;width:100%}
+.fl svg{width:70px;height:84px;display:block;margin:0 auto}
+.fl span{display:block;font-weight:800;font-size:17px;padding:2px 4px 6px}
+.fl.sel{border-color:var(--accent);background:#e0e7ff;transform:scale(1.04);box-shadow:0 0 0 4px #a5b4fc}
+.fl.done{border-color:var(--ok);background:#dcfce7;pointer-events:none;animation:cele 1.1s}
+.fl.done svg{animation:sway 1.4s ease-in-out 3}
+.fl.no{animation:shakeX .5s;border-color:var(--bad);background:#fee2e2}
+@keyframes cele{0%{transform:scale(1)}20%{transform:scale(1.2) rotate(-6deg)}40%{transform:scale(1.2) rotate(6deg)}60%{transform:scale(1.15) rotate(-5deg)}100%{transform:scale(1)}}
+@keyframes sway{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
+dialog{border:0;border-radius:20px;padding:18px;width:min(720px,94vw);direction:rtl}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+textarea{width:100%;min-height:150px;font:inherit;font-size:16px;padding:10px;border:2px solid #c7d2fe;border-radius:12px;direction:rtl}
+.hint{font-size:14px;color:#475569;margin:4px 0 8px}
+.spark{position:fixed;font-size:28px;pointer-events:none;animation:up 1.2s forwards;z-index:9}
+@keyframes up{to{transform:translateY(-140px) scale(1.5);opacity:0}}
+@media(max-width:560px){.q{font-size:20px}.stage{height:250px}#dragonWrap{width:240px;height:208px}.fl svg{width:56px;height:68px}}
+</style></head><body>
+<header><h1>🎮 ألعاب الحصة</h1>
+<div class="tabs"><button class="tab on" id="t1">🐉 لعبة التنين</button><button class="tab" id="t2">🌸 لعبة الزهور</button><button class="tab" id="ed">✏️ تعديل الأسئلة</button><a class="tab" href="./">← السبورة</a></div></header>
+<main>
+<section class="card" id="g1">
+<div class="bar"><span id="d_prog"></span><span id="d_score"></span></div>
+<div class="stage"><div id="dragonWrap"><svg viewBox="0 0 300 260">
+<g class="spike" fill="#7f1d1d"><path d="M110 120l10-30 12 28z"/><path d="M140 112l12-34 12 32z"/><path d="M175 115l12-32 10 32z"/><path d="M205 125l14-26 6 30z"/></g>
+<path d="M215 185Q285 190 290 140Q275 170 225 150Z" fill="#16a34a"/>
+<path d="M150 130Q120 40 70 60Q100 90 110 135Z" fill="#fb923c"/>
+<path d="M190 130Q215 45 265 70Q225 95 205 140Z" fill="#f97316"/>
+<ellipse cx="160" cy="180" rx="85" ry="62" fill="#22c55e"/>
+<ellipse cx="150" cy="195" rx="50" ry="40" fill="#bbf7d0"/>
+<rect x="110" y="225" width="26" height="28" rx="12" fill="#16a34a"/><rect x="190" y="225" width="26" height="28" rx="12" fill="#16a34a"/>
+<circle cx="90" cy="115" r="48" fill="#22c55e"/>
+<ellipse cx="52" cy="130" rx="32" ry="22" fill="#4ade80"/>
+<circle cx="42" cy="124" r="3.5" fill="#14532d"/><circle cx="58" cy="124" r="3.5" fill="#14532d"/>
+<path d="M30 140Q55 152 78 140" stroke="#14532d" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M70 75l-8-36 24 26z" fill="#fde68a"/><path d="M105 72l12-34 6 38z" fill="#fde68a"/>
+<circle cx="95" cy="100" r="14" fill="#fff"/><circle class="pupil" cx="92" cy="101" r="7" fill="#0f172a"/>
+<g class="fire"><path d="M30 138Q-20 100 -40 140Q-10 150 -45 175Q10 185 30 148Z" fill="#f97316"/><path d="M28 140Q-5 118 -20 142Q0 150 -22 165Q15 168 28 148Z" fill="#fde047"/></g>
+</svg></div></div>
+<div class="msg" id="d_msg"></div>
+<div class="q" id="d_q"></div>
+<div class="opts" id="d_opts"></div>
+<div style="text-align:center;margin-top:12px"><button class="btn main" id="d_restart">🔄 ابدأ من جديد</button></div>
+</section>
+<section class="card hide" id="g2">
+<div class="bar"><span>اختر عنصراً من اليمين ثم ما يقابله من اليسار</span><span id="f_score"></span></div>
+<div class="msg" id="f_msg"></div>
+<div class="grid2"><div class="col" id="fA"><h3>المجموعة الأولى</h3></div><div class="col" id="fB"><h3>المجموعة الثانية</h3></div></div>
+<div style="text-align:center;margin-top:14px"><button class="btn main" id="f_restart">🔄 لعب من جديد</button></div>
+</section>
+</main>
+<dialog id="dlg"><h2 style="margin-top:0">تعديل الأسئلة</h2>
+<b>🐉 أسئلة التنين</b><div class="hint">سطر لكل سؤال: السؤال | الإجابة الصحيحة | إجابة خاطئة | إجابة خاطئة ...</div><textarea id="e1"></textarea>
+<div class="hint">عدد الإجابات الصحيحة المطلوبة للفوز: <input type="number" id="need" min="1" style="width:70px;font:inherit"> (اتركه فارغاً = 60%)</div>
+<b>🌸 أزواج الزهور</b><div class="hint">سطر لكل زوج: العنصر | ما يقابله</div><textarea id="e2"></textarea>
+<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn main" id="save">💾 حفظ</button><button class="btn" style="background:#64748b" id="reset">استرجاع الأسئلة الأصلية</button><button class="btn" style="background:#94a3b8" id="close">إغلاق</button></div></dialog>
+<script>
+var DEF1="ما عاصمة مصر؟ | القاهرة | الإسكندرية | أسوان\nكم عدد أيام الأسبوع؟ | 7 | 5 | 6\nما ناتج 6 × 7؟ | 42 | 36 | 48\nأي كوكب يسمى الكوكب الأحمر؟ | المريخ | الزهرة | زحل\nما الغاز الذي نتنفسه ليبقى جسمنا حياً؟ | الأكسجين | النيتروجين | الهيليوم\nما رمز الماء كيميائياً؟ | H2O | CO2 | NaCl";
+var DEF2="القاهرة | مصر\nالرياض | السعودية\nباريس | فرنسا\nطوكيو | اليابان\nأوتاوا | كندا";
+var $=function(i){return document.getElementById(i)};
+function ls(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}
+function sv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function lines(t){return t.split("\n").map(function(l){return l.split("|").map(function(x){return x.trim()}).filter(Boolean)}).filter(function(p){return p.length>=2})}
+function spark(el,ch){var r=el.getBoundingClientRect();for(var i=0;i<8;i++){var s=document.createElement("div");s.className="spark";s.textContent=ch;s.style.left=(r.left+Math.random()*r.width)+"px";s.style.top=(r.top+Math.random()*r.height)+"px";s.style.animationDelay=(i*60)+"ms";document.body.appendChild(s);setTimeout(function(x){x.remove()},1600,s)}}
+var tone=function(f,d){try{var c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=f;o.connect(g);g.connect(c.destination);g.gain.value=.15;o.start();o.stop(c.currentTime+d)}catch(e){}};
+/* tabs */
+function show(n){$("g1").classList.toggle("hide",n!=1);$("g2").classList.toggle("hide",n!=2);$("t1").classList.toggle("on",n==1);$("t2").classList.toggle("on",n==2)}
+$("t1").onclick=function(){show(1)};$("t2").onclick=function(){show(2)};
+/* dragon */
+var D={};
+function dStart(){var qs=lines(ls("sb_q1",DEF1)).map(function(p){return{q:p[0],a:p[1],all:shuffle(p.slice(1))}});D.qs=shuffle(qs);D.i=0;D.ok=0;D.bad=0;
+var n=D.qs.length,cfg=parseInt(ls("sb_need",""),10);D.need=cfg>0?Math.min(cfg,n):Math.max(1,Math.ceil(n*.6));D.scale=1.25;D.lock=false;
+var w=$("dragonWrap");w.className="";dSet();dShow()}
+function dSet(){$("dragonWrap").style.transform="scale("+D.scale.toFixed(2)+")"}
+function dShow(){var q=D.qs[D.i];$("d_prog").textContent="السؤال "+(D.i+1)+" من "+D.qs.length;$("d_score").textContent="✅ "+D.ok+"  ❌ "+D.bad+"  | المطلوب: "+D.need;
+$("d_msg").textContent="أجب صح لتصغير التنين!";$("d_q").textContent=q.q;var o=$("d_opts");o.innerHTML="";
+shuffle(q.all).forEach(function(t){var b=document.createElement("button");b.className="opt";b.textContent=t;b.onclick=function(){dPick(b,t)};o.appendChild(b)})}
+function dPick(b,t){if(D.lock)return;D.lock=true;var q=D.qs[D.i],w=$("dragonWrap");
+if(t===q.a){D.ok++;b.classList.add("right");D.scale=Math.max(.45,D.scale-.8/D.need);$("d_msg").textContent="🎉 إجابة صحيحة! التنين صغر";tone(660,.2);spark(b,"⭐")}
+else{D.bad++;b.classList.add("wrong");D.scale=Math.min(1.7,D.scale+.07);$("d_msg").textContent="🔥 إجابة خاطئة! التنين نفخ نار";tone(160,.4);w.classList.remove("fire");void w.offsetWidth;w.classList.add("fire");
+Array.prototype.forEach.call($("d_opts").children,function(x){if(x.textContent===q.a)x.classList.add("right")})}
+dSet();$("d_score").textContent="✅ "+D.ok+"  ❌ "+D.bad+"  | المطلوب: "+D.need;
+setTimeout(function(){w.classList.remove("fire");D.i++;D.lock=false;if(D.i<D.qs.length)dShow();else dEnd()},1700)}
+function dEnd(){var w=$("dragonWrap");$("d_opts").innerHTML="";
+if(D.ok>=D.need){D.scale=.5;dSet();w.classList.add("happy");$("d_q").textContent="🏆 برافو! التنين صار صغيراً وأليفاً";$("d_msg").textContent="أجبتم "+D.ok+" من "+D.qs.length;spark($("d_q"),"🎉")}
+else{D.scale=1.85;dSet();w.classList.add("monster");$("d_q").textContent="💀 انتهت الأسئلة والتنين تحول إلى وحش!";$("d_msg").textContent="لم تصل للعدد المطلوب ("+D.ok+" من "+D.need+"). حاولوا مرة أخرى!"}}
+$("d_restart").onclick=dStart;
+/* flowers */
+var COLS=["#ec4899","#f97316","#a855f7","#ef4444","#3b82f6","#eab308","#14b8a6","#f43f5e"];
+function fsvg(c){var p="";for(var i=0;i<8;i++)p+='<ellipse cx="50" cy="24" rx="11" ry="20" fill="'+c+'" transform="rotate('+(i*45)+' 50 46)"/>';
+return '<svg viewBox="0 0 100 125"><path d="M50 62C50 90 48 105 50 122" stroke="#16a34a" stroke-width="5" fill="none"/><path d="M50 96C68 90 78 96 82 104C66 108 56 104 50 96Z" fill="#22c55e"/>'+p+'<circle cx="50" cy="46" r="13" fill="#fde047"/><circle cx="46" cy="43" r="2.2" fill="#78350f"/><circle cx="54" cy="43" r="2.2" fill="#78350f"/><path d="M45 50Q50 55 55 50" stroke="#78350f" stroke-width="2" fill="none"/></svg>'}
+var F={};
+function mk(txt,c,side,idx){var b=document.createElement("button");b.className="fl";b.innerHTML=fsvg(c)+"<span></span>";b.lastChild.textContent=txt;b.onclick=function(){fPick(b,side,idx)};return b}
+function fStart(){var ps=shuffle(lines(ls("sb_q2",DEF2))).slice(0,8);F.n=ps.length;F.done=0;F.sel=null;
+var A=$("fA"),B=$("fB");A.innerHTML="<h3>المجموعة الأولى</h3>";B.innerHTML="<h3>المجموعة الثانية</h3>";
+var order=shuffle(ps.map(function(_,i){return i}));
+ps.forEach(function(p,i){A.appendChild(mk(p[0],COLS[i%COLS.length],"A",i))});
+order.forEach(function(i){B.appendChild(mk(ps[i][1],COLS[(i+3)%COLS.length],"B",i))});
+$("f_msg").textContent="اختر زهرة من اليمين";fScore()}
+function fScore(){$("f_score").textContent="🌸 "+F.done+" / "+F.n}
+function fPick(b,side,idx){
+if(side==="A"){Array.prototype.forEach.call($("fA").querySelectorAll(".fl"),function(x){x.classList.remove("sel")});b.classList.add("sel");F.sel={b:b,i:idx};$("f_msg").textContent="الآن اختر ما يقابلها من اليسار";return}
+if(!F.sel){$("f_msg").textContent="ابدأ باختيار زهرة من المجموعة الأولى";return}
+if(F.sel.i===idx){F.sel.b.classList.remove("sel");F.sel.b.classList.add("done");b.classList.add("done");F.done++;F.sel=null;$("f_msg").textContent="🎉 مطابقة صحيحة!";tone(720,.25);spark(b,"🌸");fScore();
+if(F.done===F.n){$("f_msg").textContent="🏆 ممتاز! طابقتم كل الزهور";spark($("f_msg"),"🎉")}}
+else{b.classList.remove("no");void b.offsetWidth;b.classList.add("no");setTimeout(function(){b.classList.remove("no")},600);$("f_msg").textContent="❌ ليست المطابقة الصحيحة، جرب مرة أخرى";tone(160,.3)}}
+$("f_restart").onclick=fStart;
+/* editor */
+$("ed").onclick=function(){$("e1").value=ls("sb_q1",DEF1);$("e2").value=ls("sb_q2",DEF2);$("need").value=ls("sb_need","");$("dlg").showModal()};
+$("close").onclick=function(){$("dlg").close()};
+$("save").onclick=function(){sv("sb_q1",$("e1").value);sv("sb_q2",$("e2").value);sv("sb_need",$("need").value);$("dlg").close();dStart();fStart()};
+$("reset").onclick=function(){$("e1").value=DEF1;$("e2").value=DEF2;$("need").value=""};
+dStart();fStart();
+</script></body></html>
