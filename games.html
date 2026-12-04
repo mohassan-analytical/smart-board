@@ -20,8 +20,8 @@ main{max-width:1000px;margin:0 auto;padding:14px}
 #dragonWrap{width:300px;height:260px;transform-origin:50% 100%;transition:transform .8s cubic-bezier(.3,1.4,.5,1);margin-bottom:6px}
 #dragonWrap svg{width:100%;height:100%;overflow:visible}
 .spike,.fire{display:none}
-#dragonWrap.fire .fire{display:block;animation:flame .9s ease-out}
-#dragonWrap.fire{animation:shakeX .9s}
+#dragonWrap.br .fire{display:block;animation:flame .9s ease-out}
+#dragonWrap.br{animation:shakeX .9s}
 #dragonWrap.monster{filter:hue-rotate(-100deg) saturate(1.8) brightness(.75) drop-shadow(0 0 18px #ef4444);animation:rage .5s infinite}
 #dragonWrap.monster .spike{display:block}
 #dragonWrap.monster .pupil{fill:#dc2626}
@@ -121,10 +121,10 @@ $("d_msg").textContent="أجب صح لتصغير التنين!";$("d_q").textCon
 shuffle(q.all).forEach(function(t){var b=document.createElement("button");b.className="opt";b.textContent=t;b.onclick=function(){dPick(b,t)};o.appendChild(b)})}
 function dPick(b,t){if(D.lock)return;D.lock=true;var q=D.qs[D.i],w=$("dragonWrap");
 if(t===q.a){D.ok++;b.classList.add("right");D.scale=Math.max(.45,D.scale-.8/D.need);$("d_msg").textContent="🎉 إجابة صحيحة! التنين صغر";tone(660,.2);spark(b,"⭐")}
-else{D.bad++;b.classList.add("wrong");D.scale=Math.min(1.7,D.scale+.07);$("d_msg").textContent="🔥 إجابة خاطئة! التنين نفخ نار";tone(160,.4);w.classList.remove("fire");void w.offsetWidth;w.classList.add("fire");
+else{D.bad++;b.classList.add("wrong");D.scale=Math.min(1.7,D.scale+.07);$("d_msg").textContent="🔥 إجابة خاطئة! التنين نفخ نار";tone(160,.4);w.classList.remove("br");void w.offsetWidth;w.classList.add("br");
 Array.prototype.forEach.call($("d_opts").children,function(x){if(x.textContent===q.a)x.classList.add("right")})}
 dSet();$("d_score").textContent="✅ "+D.ok+"  ❌ "+D.bad+"  | المطلوب: "+D.need;
-setTimeout(function(){w.classList.remove("fire");D.i++;D.lock=false;if(D.i<D.qs.length)dShow();else dEnd()},1700)}
+setTimeout(function(){w.classList.remove("br");D.i++;D.lock=false;if(D.i<D.qs.length)dShow();else dEnd()},1700)}
 function dEnd(){var w=$("dragonWrap");$("d_opts").innerHTML="";
 if(D.ok>=D.need){D.scale=.5;dSet();w.classList.add("happy");$("d_q").textContent="🏆 برافو! التنين صار صغيراً وأليفاً";$("d_msg").textContent="أجبتم "+D.ok+" من "+D.qs.length;spark($("d_q"),"🎉")}
 else{D.scale=1.85;dSet();w.classList.add("monster");$("d_q").textContent="💀 انتهت الأسئلة والتنين تحول إلى وحش!";$("d_msg").textContent="لم تصل للعدد المطلوب ("+D.ok+" من "+D.need+"). حاولوا مرة أخرى!"}}
