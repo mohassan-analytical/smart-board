@@ -58,8 +58,8 @@ textarea{width:100%;min-height:150px;font:inherit;font-size:16px;padding:10px;bo
 .spark{position:fixed;font-size:28px;pointer-events:none;animation:up 1.2s forwards;z-index:9}
 @keyframes up{to{transform:translateY(-140px) scale(1.5);opacity:0}}
 @media(max-width:560px){.q{font-size:20px}.stage{height:330px}#dragonWrap{width:240px;height:208px}.fl svg{width:56px;height:68px}}
-</style></head><body>
-<header><h1>🎮 ألعاب الحصة</h1>
+</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="sb.js"></script></head><body>
+<header><h1>🎮 ألعاب الحصة</h1><span id="sbbar" style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap"></span>
 <div class="tabs"><button class="tab on" id="t1">🐉 لعبة التنين</button><button class="tab" id="t2">🌸 لعبة الزهور</button><button class="tab" id="ed">✏️ تعديل الأسئلة</button><a class="tab" href="./">← السبورة</a></div></header>
 <main>
 <section class="card" id="g1">
@@ -98,8 +98,8 @@ textarea{width:100%;min-height:150px;font:inherit;font-size:16px;padding:10px;bo
 <b>🌸 أزواج الزهور</b><div class="hint">سطر لكل زوج: العنصر | ما يقابله</div><textarea id="e2"></textarea>
 <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn main" id="save">💾 حفظ</button><button class="btn" style="background:#64748b" id="reset">استرجاع الأسئلة الأصلية</button><button class="btn" style="background:#94a3b8" id="close">إغلاق</button></div></dialog>
 <script>
-var DEF1="ما عاصمة مصر؟ | القاهرة | الإسكندرية | أسوان\nكم عدد أيام الأسبوع؟ | 7 | 5 | 6\nما ناتج 6 × 7؟ | 42 | 36 | 48\nأي كوكب يسمى الكوكب الأحمر؟ | المريخ | الزهرة | زحل\nما الغاز الذي نتنفسه ليبقى جسمنا حياً؟ | الأكسجين | النيتروجين | الهيليوم\nما رمز الماء كيميائياً؟ | H2O | CO2 | NaCl";
-var DEF2="القاهرة | مصر\nالرياض | السعودية\nباريس | فرنسا\nطوكيو | اليابان\nأوتاوا | كندا";
+var DEF1=SB.DEF1;
+var DEF2=SB.DEF2;
 var $=function(i){return document.getElementById(i)};
 function ls(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -112,8 +112,8 @@ function show(n){$("g1").classList.toggle("hide",n!=1);$("g2").classList.toggle(
 $("t1").onclick=function(){show(1)};$("t2").onclick=function(){show(2)};
 /* dragon */
 var D={};
-function dStart(){var qs=lines(ls("sb_q1",DEF1)).map(function(p){return{q:p[0],a:p[1],all:shuffle(p.slice(1))}});D.qs=shuffle(qs);D.i=0;D.ok=0;D.bad=0;
-var n=D.qs.length,cfg=parseInt(ls("sb_need",""),10);D.need=cfg>0?Math.min(cfg,n):Math.max(1,Math.ceil(n*.6));D.scale=1.2;D.lock=false;
+function dStart(){var qs=lines(SB.questions()).map(function(p){return{q:p[0],a:p[1],all:shuffle(p.slice(1))}});D.qs=shuffle(qs);D.i=0;D.ok=0;D.bad=0;
+var n=D.qs.length,cfg=SB.need();D.need=cfg>0?Math.min(cfg,n):Math.max(1,Math.ceil(n*.6));D.scale=1.2;D.lock=false;
 var w=$("dragonWrap");w.className="";dSet();dShow()}
 function dSet(){$("dragonWrap").style.transform="scale("+D.scale.toFixed(2)+")"}
 function dShow(){var q=D.qs[D.i];$("d_prog").textContent="السؤال "+(D.i+1)+" من "+D.qs.length;$("d_score").textContent="✅ "+D.ok+"  ❌ "+D.bad+"  | المطلوب: "+D.need;
@@ -135,7 +135,7 @@ function fsvg(c){var p="";for(var i=0;i<8;i++)p+='<ellipse cx="50" cy="24" rx="1
 return '<svg viewBox="0 0 100 125"><path d="M50 62C50 90 48 105 50 122" stroke="#16a34a" stroke-width="5" fill="none"/><path d="M50 96C68 90 78 96 82 104C66 108 56 104 50 96Z" fill="#22c55e"/>'+p+'<circle cx="50" cy="46" r="13" fill="#fde047"/><circle cx="46" cy="43" r="2.2" fill="#78350f"/><circle cx="54" cy="43" r="2.2" fill="#78350f"/><path d="M45 50Q50 55 55 50" stroke="#78350f" stroke-width="2" fill="none"/></svg>'}
 var F={};
 function mk(txt,c,side,idx){var b=document.createElement("button");b.className="fl";b.innerHTML=fsvg(c)+"<span></span>";b.lastChild.textContent=txt;b.onclick=function(){fPick(b,side,idx)};return b}
-function fStart(){var ps=shuffle(lines(ls("sb_q2",DEF2))).slice(0,8);F.n=ps.length;F.done=0;F.sel=null;
+function fStart(){var ps=shuffle(lines(SB.pairs())).slice(0,8);F.n=ps.length;F.done=0;F.sel=null;
 var A=$("fA"),B=$("fB");A.innerHTML="<h3>المجموعة الأولى</h3>";B.innerHTML="<h3>المجموعة الثانية</h3>";
 var order=shuffle(ps.map(function(_,i){return i}));
 ps.forEach(function(p,i){A.appendChild(mk(p[0],COLS[i%COLS.length],"A",i))});
@@ -150,9 +150,9 @@ if(F.done===F.n){$("f_msg").textContent="🏆 ممتاز! طابقتم كل ال
 else{b.classList.remove("no");void b.offsetWidth;b.classList.add("no");setTimeout(function(){b.classList.remove("no")},600);$("f_msg").textContent="❌ ليست المطابقة الصحيحة، جرب مرة أخرى";tone(160,.3)}}
 $("f_restart").onclick=fStart;
 /* editor */
-$("ed").onclick=function(){$("e1").value=ls("sb_q1",DEF1);$("e2").value=ls("sb_q2",DEF2);$("need").value=ls("sb_need","");$("dlg").showModal()};
+$("ed").onclick=function(){$("e1").value=SB.questions();$("e2").value=SB.pairs();$("need").value=SB.need()||"";$("dlg").showModal()};
 $("close").onclick=function(){$("dlg").close()};
-$("save").onclick=function(){sv("sb_q1",$("e1").value);sv("sb_q2",$("e2").value);sv("sb_need",$("need").value);$("dlg").close();dStart();fStart()};
+$("save").onclick=function(){var c=SB.cls(),nv=parseInt($("need").value,10)||null;if(c){SB.update(c,{dragon_q:$("e1").value===DEF1?"":$("e1").value,flower_q:$("e2").value===DEF2?"":$("e2").value,need:nv})}else{sv("sb_q1",$("e1").value);sv("sb_q2",$("e2").value);sv("sb_need",$("need").value)}$("dlg").close();dStart();fStart()};
 $("reset").onclick=function(){$("e1").value=DEF1;$("e2").value=DEF2;$("need").value=""};
-dStart();fStart();
+dStart();fStart();SB.onchange(function(){dStart();fStart()});
 </script></body></html>
